@@ -17,7 +17,7 @@ const ABOUT = [
 
 // Each list is shown on one line, so keep it short.
 const SKILLS = ["solve-problems/", "discover-new-problems/", "tech-native/"];
-const TECH = ["web-dev/", "game-dev/", "embedded-systems/", "mcp-servers/", "mechanical-design/"];
+const TECH = ["software-development/", "embedded-systems/", "mcp-servers/", "mechanical-design/"];
 
 const RECENT = 5; // how many projects to list
 
