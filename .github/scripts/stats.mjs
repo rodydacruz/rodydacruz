@@ -215,7 +215,8 @@ async function main() {
   const data = { name: user.name, location: user.location, projects };
   const page = readme(fs.readFileSync("README.md", "utf8").replace(/\r\n/g, "\n"), data);
   fs.mkdirSync(OUT, { recursive: true });
-  for (const f of fs.readdirSync(OUT)) if (f.endsWith(".svg")) fs.rmSync(path.join(OUT, f));
+  // Images of projects that drop off the list stay: GitHub keeps serving a saved
+  // copy of the old README for a while, and it still points at them.
   for (const [mode, theme] of Object.entries(THEMES)) {
     for (const [file, svg] of render(data, theme)) fs.writeFileSync(path.join(OUT, `${file}-${mode}.svg`), svg);
   }
