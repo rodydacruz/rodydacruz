@@ -1,4 +1,4 @@
-// Builds stats/terminal-{dark,light}.svg: one full-width, old-terminal-style card
+// Builds the old-terminal-style card in the README, as linked images in stats/,
 // that says who I am, what I worked on last, and what I'm good at.
 // Run every half hour by .github/workflows/profile-stats.yml. No dependencies (Node 18+).
 import fs from "node:fs";
@@ -6,7 +6,8 @@ import path from "node:path";
 
 const USER = process.env.GH_USER || "rodydacruz";
 const TOKEN = process.env.GITHUB_TOKEN || "";
-const OUT = process.env.OUT_DIR || "stats";
+const OUT = "stats";
+const SITE = `https://${USER}.github.io/`; // where a click outside the projects goes
 
 // ---------- edit these ----------
 
@@ -102,7 +103,7 @@ async function publicRepos() {
 async function recentProjects() {
   const projects = await Promise.all((await publicRepos()).map(async (r) => {
     const [last] = await api(`/repos/${r.full_name}/commits?author=${USER}&per_page=1`);
-    return { name: r.name, note: NOTES[r.name] || r.description || "", date: last?.commit.author.date };
+    return { name: r.name, url: `https://github.com/${r.full_name}`, note: NOTES[r.name] || r.description || "", date: last?.commit.author.date };
   }));
   return newest(projects);
 }
@@ -129,16 +130,26 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const clip = (s, max) => (s.length > max ? s.slice(0, max - 3).trimEnd() + "..." : s);
 const longest = (list) => Math.max(0, ...list.map((s) => s.length));
 
+// GitHub shows an SVG as a picture, so links inside it don't work. The card is
+// therefore cut into strips, stacked by the README: one per project, each with
+// its own link. Returns [[file name, svg], ...] from top to bottom.
 export function render({ name, location, projects }, theme = THEMES.dark, now = new Date()) {
   const { BG, BAR_BG, FG, DIM, HI } = theme;
-  const parts = [];
-  const text = (x, y, s, fill = FG, weight = "normal") =>
-    parts.push(`<text x="${x}" y="${y}" fill="${fill}" font-weight="${weight}">${esc(s)}</text>`);
+  const strips = [];
+  let parts = [], from = 0;
+  const cut = (file, to) => { strips.push({ file, from, to, body: parts.join("") }); parts = []; from = to; };
+  const text = (x, y, s, fill = FG, weight = "normal", more = "") =>
+    parts.push(`<text x="${x}" y="${y}" fill="${fill}" font-weight="${weight}"${more}>${esc(s)}</text>`);
   const prompt = (y, cmd) => { text(L, y, "$", DIM); text(L + 16, y, cmd, HI); };
 
   const dates = projects.map((p) => fmtDate(p.date, now));
   const nameX = Math.round(L + (longest(dates) + 2) * CH);
   const noteX = Math.round(nameX + (longest(projects.map((p) => p.name)) + 2) * CH);
+
+  text(L, 23, "[x]");
+  text(W / 2, 23, `${USER}@github: ~`, FG, "normal", ' text-anchor="middle"');
+  // Day only: a run that finds nothing new makes the same files, so nothing is committed.
+  text(W - 24, 23, "updated " + now.toISOString().slice(0, 10), DIM, "normal", ' text-anchor="end" font-size="12"');
 
   let y = 66;
   prompt(y, "whoami");
@@ -146,11 +157,13 @@ export function render({ name, location, projects }, theme = THEMES.dark, now = 
   for (const s of ABOUT) text(L, y += LH, s);
 
   prompt(y += LH * 2, "ls -lt projects/");
+  cut("card-top", y + 7);
   projects.forEach((p, i) => {
     y += LH;
     text(L, y, dates[i], DIM);
-    text(nameX, y, p.name, HI, "bold");
+    text(nameX, y, p.name, HI, "bold", ' text-decoration="underline"');
     text(noteX, y, clip(p.note, Math.floor((W - L - noteX) / CH)));
+    cut(fileOf(p), y + 7);
   });
 
   for (const [dir, names] of [["skills/", SKILLS], ["skills/tech-native/", TECH]]) {
@@ -165,26 +178,48 @@ export function render({ name, location, projects }, theme = THEMES.dark, now = 
 
   text(L, y += LH * 2, "$", DIM);
   parts.push(`<rect x="${L + 16}" y="${y - 13}" width="9" height="16" fill="${FG}"><animate attributeName="opacity" values="1;1;0;0" dur="1.2s" repeatCount="indefinite"/></rect>`);
-
   const h = y + 24;
-  // Day only: a run that finds nothing new makes the same file, so nothing is committed.
-  const stamp = "updated " + now.toISOString().slice(0, 10);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${h}" viewBox="0 0 ${W} ${h}" font-family="${FONT}" font-size="14">` +
-    `<rect x="1" y="1" width="${W - 2}" height="${h - 2}" rx="6" fill="${BG}" stroke="${FG}" stroke-width="1.5"/>` +
-    `<path d="M1 34 V7 a6 6 0 0 1 6 -6 H${W - 7} a6 6 0 0 1 6 6 V34 Z" fill="${BAR_BG}" stroke="${FG}" stroke-width="1.5"/>` +
-    `<text x="${L}" y="23" fill="${FG}">[x]</text>` +
-    `<text x="${W / 2}" y="23" fill="${FG}" text-anchor="middle">${esc(USER)}@github: ~</text>` +
-    `<text x="${W - 24}" y="23" fill="${DIM}" text-anchor="end" font-size="12">${stamp}</text>` +
-    parts.join("") + `</svg>`;
+  cut("card-bottom", h);
+
+  // Every strip draws the whole frame; its viewBox shows only its own part.
+  const frame = `<rect x="1" y="1" width="${W - 2}" height="${h - 2}" rx="6" fill="${BG}" stroke="${FG}" stroke-width="1.5"/>` +
+    `<path d="M1 34 V7 a6 6 0 0 1 6 -6 H${W - 7} a6 6 0 0 1 6 6 V34 Z" fill="${BAR_BG}" stroke="${FG}" stroke-width="1.5"/>`;
+  return strips.map(({ file, from, to, body }) => [file,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${to - from}" viewBox="0 ${from} ${W} ${to - from}" font-family="${FONT}" font-size="14">${frame}${body}</svg>`]);
+}
+
+// Named after the project, so an image GitHub still has cached never gets another project's link.
+const fileOf = (p) => "project-" + p.name;
+
+// Replaces only what is between the two markers in the README.
+// align="left" stacks the strips without gaps, also on phones.
+const START = "<!-- card:start -->", END = "<!-- card:end -->";
+export function readme(old, { name, location, projects }) {
+  const a = old.indexOf(START), b = old.indexOf(END);
+  if (a < 0 || b < a) throw new Error(`README.md needs ${START} and ${END}`);
+  const strip = (file, href, alt) => `<a href="${esc(href)}"><picture>` +
+    ["dark", "light"].map((m) => `<source media="(prefers-color-scheme: ${m})" srcset="./stats/${file}-${m}.svg" />`).join("") +
+    `<img align="left" width="100%" src="./stats/${file}-dark.svg" alt="${esc(alt)}" /></picture></a>`;
+  const list = (names) => names.map((s) => s.replace("/", "")).join(", ");
+  const card = [
+    strip("card-top", SITE, `${[name || USER, location].filter(Boolean).join(", ")}. ${ABOUT.join(" ")} My latest projects:`),
+    ...projects.map((p) => strip(fileOf(p), p.url, p.note ? `${p.name}: ${p.note}` : p.name)),
+    strip("card-bottom", SITE, `Skills: ${list(SKILLS)}. Tech native: ${list(TECH)}.`),
+  ];
+  return old.slice(0, a) + [START, "<div>", ...card, "</div>", ""].join("\n") + old.slice(b);
 }
 
 async function main() {
   const [user, projects] = await Promise.all([api(`/users/${USER}`), recentProjects()]);
   if (!projects.length) throw new Error("no projects found, keeping the old card");
+  const data = { name: user.name, location: user.location, projects };
+  const page = readme(fs.readFileSync("README.md", "utf8").replace(/\r\n/g, "\n"), data);
   fs.mkdirSync(OUT, { recursive: true });
+  for (const f of fs.readdirSync(OUT)) if (f.endsWith(".svg")) fs.rmSync(path.join(OUT, f));
   for (const [mode, theme] of Object.entries(THEMES)) {
-    fs.writeFileSync(path.join(OUT, `terminal-${mode}.svg`), render({ name: user.name, location: user.location, projects }, theme));
+    for (const [file, svg] of render(data, theme)) fs.writeFileSync(path.join(OUT, `${file}-${mode}.svg`), svg);
   }
+  fs.writeFileSync("README.md", page);
   console.error(`Wrote terminal card for ${USER}: ${projects.map((p) => p.name).join(", ")}`);
 }
 

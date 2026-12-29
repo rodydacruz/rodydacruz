@@ -1,8 +1,12 @@
-<!-- Card below is kept up to date by .github/workflows/profile-stats.yml. Edit its text in .github/scripts/stats.mjs -->
-<a href="https://rodydacruz.github.io/">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./stats/terminal-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./stats/terminal-light.svg" />
-    <img width="100%" src="./stats/terminal-dark.svg" alt="Rody Da Cruz, Praia, Cabo Verde. Working as a web developer, studying mechanical engineering. I also make games, and tools that fix my own small problems. Tech native: I solve problems and discover new ones. Software development, embedded systems, MCP servers and mechanical design. Lists my most recent public projects." />
-  </picture>
-</a>
+<!-- The card is kept up to date by .github/workflows/profile-stats.yml. Edit its text in .github/scripts/stats.mjs -->
+<!-- card:start -->
+<div>
+<a href="https://rodydacruz.github.io/"><picture><source media="(prefers-color-scheme: dark)" srcset="./stats/card-top-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./stats/card-top-light.svg" /><img align="left" width="100%" src="./stats/card-top-dark.svg" alt="RodyDaCruz, Praia, Cabo Verde. Working as a web developer, studying mechanical engineering. I also make games, and tools that fix my own small problems. My latest projects:" /></picture></a>
+<a href="https://github.com/katxupa/libras-server"><picture><source media="(prefers-color-scheme: dark)" srcset="./stats/project-libras-server-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./stats/project-libras-server-light.svg" /><img align="left" width="100%" src="./stats/project-libras-server-dark.svg" alt="libras-server: turns Portuguese text into Brazilian sign language, in 3D" /></picture></a>
+<a href="https://github.com/rodydacruz/eve-esi-mcp"><picture><source media="(prefers-color-scheme: dark)" srcset="./stats/project-eve-esi-mcp-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./stats/project-eve-esi-mcp-light.svg" /><img align="left" width="100%" src="./stats/project-eve-esi-mcp-dark.svg" alt="eve-esi-mcp: lets an AI read EVE Online data; I added the game-log tools" /></picture></a>
+<a href="https://github.com/boykopovar/AnyPS5"><picture><source media="(prefers-color-scheme: dark)" srcset="./stats/project-AnyPS5-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./stats/project-AnyPS5-light.svg" /><img align="left" width="100%" src="./stats/project-AnyPS5-dark.svg" alt="AnyPS5: ports PS5 executables to PC; 2 of my pull requests are in it" /></picture></a>
+<a href="https://github.com/katxupa/algebra-linear"><picture><source media="(prefers-color-scheme: dark)" srcset="./stats/project-algebra-linear-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./stats/project-algebra-linear-light.svg" /><img align="left" width="100%" src="./stats/project-algebra-linear-dark.svg" alt="algebra-linear: linear algebra as a game, in Portuguese and Kriolu" /></picture></a>
+<a href="https://github.com/rodydacruz/gyro-cursor"><picture><source media="(prefers-color-scheme: dark)" srcset="./stats/project-gyro-cursor-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./stats/project-gyro-cursor-light.svg" /><img align="left" width="100%" src="./stats/project-gyro-cursor-dark.svg" alt="gyro-cursor: use an Android phone without touching the screen" /></picture></a>
+<a href="https://rodydacruz.github.io/"><picture><source media="(prefers-color-scheme: dark)" srcset="./stats/card-bottom-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./stats/card-bottom-light.svg" /><img align="left" width="100%" src="./stats/card-bottom-dark.svg" alt="Skills: solve-problems, discover-new-problems, tech-native. Tech native: software-development, embedded-systems, mcp-servers, mechanical-design." /></picture></a>
+</div>
+<!-- card:end -->
