@@ -2,7 +2,7 @@ name: Update profile stats
 
 on:
   schedule:
-    - cron: "0 3 * * *" # every day at 03:00 UTC
+    - cron: "13,43 * * * *" # every half hour; GitHub may start it late
   workflow_dispatch:     # lets you run it by hand from the Actions tab
   push:
     paths:

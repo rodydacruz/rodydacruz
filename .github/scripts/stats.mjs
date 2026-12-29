@@ -1,6 +1,6 @@
 // Builds stats/terminal-{dark,light}.svg: one full-width, old-terminal-style card
 // that says who I am, what I worked on last, and what I'm good at.
-// Run daily by .github/workflows/profile-stats.yml. No dependencies (Node 18+).
+// Run every half hour by .github/workflows/profile-stats.yml. No dependencies (Node 18+).
 import fs from "node:fs";
 import path from "node:path";
 
@@ -21,15 +21,19 @@ const TECH = ["software-development/", "embedded-systems/", "mcp-servers/", "mec
 
 const RECENT = 5; // how many projects to list
 
-// Repos you work on that live under another account or org ("owner/name").
-const EXTRA_REPOS = ["katxupa/algebra-linear"];
+// Every public repo you contributed to in the past year is found by itself,
+// whoever owns it. These accounts are also checked directly, because GitHub can
+// take up to a day to count a new contribution.
+const OWNERS = [USER, "katxupa"];
 
 // Never listed: this repo (the bot commits here) and the website's deploy copy.
-const SKIP = [USER, `${USER}.github.io`];
+// To hide something, add "owner/name", or "owner" for everything they have.
+const SKIP = [`${USER}/${USER}`, `${USER}/${USER}.github.io`];
 
 // One line per project. In a fork or shared repo, say what you did.
 // A repo that isn't here shows its GitHub description.
 const NOTES = {
+  "libras-server": "turns Portuguese text into Brazilian sign language, in 3D",
   "eve-esi-mcp": "lets an AI read EVE Online data; I added the game-log tools",
   "AnyPS5": "ports PS5 executables to PC; 2 of my pull requests are in it",
   "algebra-linear": "linear algebra as a game, in Portuguese and Kriolu",
@@ -49,8 +53,10 @@ const FONT = "Consolas, 'Courier New', 'DejaVu Sans Mono', monospace";
 const W = 840, LH = 22, L = 24; // card width, line height, left margin
 const CH = 8.45; // widest character among the fonts above, at 14px
 
-async function api(p) {
+async function api(p, body) {
   const res = await fetch("https://api.github.com" + p, {
+    method: body ? "POST" : "GET",
+    body: body && JSON.stringify(body),
     headers: {
       Accept: "application/vnd.github+json",
       "User-Agent": "profile-stats",
@@ -62,14 +68,33 @@ async function api(p) {
   return res.json();
 }
 
-async function publicRepos() {
-  const repos = await Promise.all(EXTRA_REPOS.map((r) => api(`/repos/${r}`)));
+async function reposOf(owner) {
+  const repos = [];
   for (let page = 1; ; page++) {
-    const batch = await api(`/users/${USER}/repos?type=owner&per_page=100&page=${page}`);
+    const batch = await api(`/users/${owner}/repos?type=owner&per_page=100&page=${page}`);
     repos.push(...batch);
-    if (batch.length < 100) break;
+    if (batch.length < 100) return repos;
   }
-  return repos.filter((r) => !r.private && !SKIP.includes(r.name));
+}
+
+// GitHub's own list, so copies of a project made by strangers aren't in it.
+// GraphQL needs a token; the workflow has one.
+async function contributedRepos() {
+  const { data, errors } = await api("/graphql", {
+    query: `query($u:String!){user(login:$u){repositoriesContributedTo(first:100,privacy:PUBLIC,
+      includeUserRepositories:true,contributionTypes:[COMMIT,PULL_REQUEST]){
+      nodes{name full_name:nameWithOwner private:isPrivate description}}}}`,
+    variables: { u: USER },
+  });
+  if (errors) throw new Error(errors[0].message);
+  return data.user.repositoriesContributedTo.nodes;
+}
+
+async function publicRepos() {
+  const repos = (await Promise.all([contributedRepos(), ...OWNERS.map(reposOf)])).flat();
+  const unique = new Map(repos.map((r) => [r.full_name, r]));
+  return [...unique.values()].filter((r) =>
+    !r.private && !SKIP.includes(r.full_name) && !SKIP.includes(r.full_name.split("/")[0]));
 }
 
 // Sorted by your own latest commit, not by last push: that ignores bots, other
@@ -82,10 +107,12 @@ async function recentProjects() {
   return newest(projects);
 }
 
+// A project and your fork of it share a name: only the newer one is kept.
 export function newest(projects, count = RECENT) {
   return projects
     .filter((p) => p.date)
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
+    .filter((p, i, all) => all.findIndex((q) => q.name === p.name) === i)
     .slice(0, count);
 }
 
@@ -140,7 +167,8 @@ export function render({ name, location, projects }, theme = THEMES.dark, now = 
   parts.push(`<rect x="${L + 16}" y="${y - 13}" width="9" height="16" fill="${FG}"><animate attributeName="opacity" values="1;1;0;0" dur="1.2s" repeatCount="indefinite"/></rect>`);
 
   const h = y + 24;
-  const stamp = "updated " + now.toISOString().slice(0, 16).replace("T", " ") + " UTC";
+  // Day only: a run that finds nothing new makes the same file, so nothing is committed.
+  const stamp = "updated " + now.toISOString().slice(0, 10);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${h}" viewBox="0 0 ${W} ${h}" font-family="${FONT}" font-size="14">` +
     `<rect x="1" y="1" width="${W - 2}" height="${h - 2}" rx="6" fill="${BG}" stroke="${FG}" stroke-width="1.5"/>` +
     `<path d="M1 34 V7 a6 6 0 0 1 6 -6 H${W - 7} a6 6 0 0 1 6 6 V34 Z" fill="${BAR_BG}" stroke="${FG}" stroke-width="1.5"/>` +

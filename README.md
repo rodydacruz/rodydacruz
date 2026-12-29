@@ -1,4 +1,4 @@
-<!-- Card below is regenerated daily by .github/workflows/profile-stats.yml. Edit its text in .github/scripts/stats.mjs -->
+<!-- Card below is kept up to date by .github/workflows/profile-stats.yml. Edit its text in .github/scripts/stats.mjs -->
 <a href="https://rodydacruz.github.io/">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./stats/terminal-dark.svg" />
